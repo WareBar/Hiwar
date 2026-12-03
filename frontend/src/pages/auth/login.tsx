@@ -13,7 +13,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Loader2Icon } from "lucide-react";
-import { GoogleLogin } from "@react-oauth/google";
+import { GoogleLogin, type CredentialResponse } from "@react-oauth/google";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -31,9 +31,9 @@ export default function LoginPage() {
       toast.success("Login successful!");
       navigate("/");
     } else {
-      if (result.error.detail) {
+      if (result.error?.detail) {
         toast.error(result.error.detail);
-      } else if (result.error.non_field_errors) {
+      } else if (result.error?.non_field_errors) {
         toast.error(result.error.non_field_errors[0]);
       } else {
         toast.error("Login failed. Please check your credentials.");
@@ -45,12 +45,13 @@ export default function LoginPage() {
   };
 
   //Handle Google OAuth success
-  const handleGoogleSuccess = async (credentialResponse) => {
+  const handleGoogleSuccess = async (credentialResponse: CredentialResponse) => {
     const token = credentialResponse.credential;
+    if (!token) return;
     const result = await loginWithGoogle(token);
 
     if (result.success) {
-      toast.success(`Welcome ${result.user?.username || "back"}!`);
+      toast.success(`Welcome ${result.user?.first_name || result.user?.email || "back"}!`);
       navigate("/");
     } else {
       toast.error(result.error?.detail || "Google login failed.");

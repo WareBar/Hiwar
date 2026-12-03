@@ -9,7 +9,12 @@ import {
   AvatarImage,
 } from "@/components/ui/avatar";
 
-const UserProfile = ({ user }) => {
+type ProfileUser = {
+  email?: string;
+  avatar?: string;
+};
+
+const UserProfile = ({ user }: { user: ProfileUser | null }) => {
   const [open, setOpen] = useState(false);
   const { logout } = useAuth();
   const navigate = useNavigate();
@@ -21,20 +26,22 @@ const UserProfile = ({ user }) => {
   };
 
   // Helper: get initials if no avatar image
-  const getInitials = (email) => {
+  const getInitials = (email?: string) => {
     if (!email) return "U";
     return email[0].toUpperCase();
   };
 
   return (
-    <div className="text-white z-50 relative">
-      {/* Avatar + Email */}
-      <div
-        className="flex items-center gap-3 cursor-pointer bg-white/10 px-4 py-2 rounded-full backdrop-blur-md hover:bg-white/20 transition"
+    <div className="text-foreground z-50 relative">
+      <button
+        type="button"
+        className="flex items-center gap-2 cursor-pointer border border-border bg-card px-2 py-1.5 rounded-full hover:bg-secondary transition"
         onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        aria-label="Account menu"
       >
-        {/* Avatar */}
-        <Avatar className="h-8 w-8 border border-white/20">
+        <Avatar className="h-8 w-8 border border-border">
           <AvatarImage
             src={user?.avatar}
             alt={user?.email || "User avatar"}
@@ -42,25 +49,26 @@ const UserProfile = ({ user }) => {
           <AvatarFallback>{getInitials(user?.email)}</AvatarFallback>
         </Avatar>
 
-        {/* Email */}
-        <span className="hidden sm:block">{user?.email}</span>
-      </div>
+        <span className="hidden sm:block pr-2 text-sm">{user?.email}</span>
+      </button>
 
-      {/* Dropdown Menu */}
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: -10, scale: 0.9 }}
+            initial={{ opacity: 0, y: -8, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -10, scale: 0.9 }}
-            transition={{ duration: 0.2 }}
-            className="absolute right-0 mt-2 w-44 bg-[#1f1b3a] rounded-lg shadow-lg overflow-hidden border border-white/10"
+            exit={{ opacity: 0, y: -8, scale: 0.97 }}
+            transition={{ duration: 0.18 }}
+            className="absolute right-0 mt-2 w-44 bg-popover text-popover-foreground rounded-md shadow-md overflow-hidden border border-border"
+            role="menu"
           >
             <button
-              className="w-full px-4 py-2 text-left text-white hover:bg-[#2d2665] transition"
+              type="button"
+              role="menuitem"
+              className="w-full px-4 py-2 text-left text-sm hover:bg-muted transition"
               onClick={handleLogout}
             >
-              Logout
+              Log out
             </button>
           </motion.div>
         )}

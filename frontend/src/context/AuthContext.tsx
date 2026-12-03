@@ -26,6 +26,13 @@ interface User {
   role:string
 }
 
+interface ApiError {
+  detail?: string;
+  non_field_errors?: string[];
+  email?: string[];
+  [key: string]: unknown;
+}
+
 
 
 // Define the shape of the AuthContext value
@@ -33,15 +40,23 @@ interface AuthContextType {
   isAuthenticated: boolean;
   user: User | null;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<{ success: boolean; error?: any }>;
-  loginWithGoogle: (token: string) => Promise<{ success: boolean; user?: User; error?: any }>;
+  login: (email: string, password: string) => Promise<{ success: boolean; user?: User; error?: ApiError }>;
+  loginWithGoogle: (token: string) => Promise<{ success: boolean; user?: User; error?: ApiError }>;
   logout: () => void;
-  register: (userData: any) => Promise<{ success: boolean; message?: string; error?: any }>;
+  register: (userData: Record<string, unknown>) => Promise<{ success: boolean; message?: string; error?: ApiError }>;
   fetchUserProfile: () => Promise<void>;
 }
 
+const getErrorData = (error: unknown): ApiError => {
+  if (axios.isAxiosError<ApiError>(error)) {
+    return error.response?.data ?? { detail: "An unexpected error occurred." };
+  }
+  return { detail: "An unexpected error occurred." };
+};
+
 const AuthContext = createContext<AuthContextType | null>(null)
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = (): AuthContextType => {
   const context = useContext(AuthContext);
   if (!context) {
@@ -101,32 +116,6 @@ export const AuthProvider = ({children}:AuthProviderProps) => {
 
 
 
-    // uses to refresh access token
-    const refreshAccessToken = useCallback(async ():Promise<boolean> => {
-        const refreshToken = localStorage.getItem("refreshToken");
-        if (!refreshToken) {
-            clearTokens();
-            return false;
-        }
-
-        try {
-        const response = await axios.post(`${API_URL}/auth/token/refresh`, {
-            refresh: refreshToken,
-        });
-        const newAccessToken = response.data.access;
-        localStorage.setItem("accessToken", newAccessToken);
-        setIsAuthenticated(true);
-        await fetchUserProfile();
-        return true;
-        } catch (error) {
-            console.error("Failed to refresh token:", error);
-            clearTokens();
-            return false;
-        }
-    }, []);
-
-
-
     // upon mounting this component this function runs
     useEffect(() => {
     const checkAuth = async () => {
@@ -140,7 +129,7 @@ export const AuthProvider = ({children}:AuthProviderProps) => {
         }
     };
     checkAuth();
-    }, []);
+    }, [fetchUserProfile]);
 
     
 
@@ -157,11 +146,9 @@ export const AuthProvider = ({children}:AuthProviderProps) => {
         // return { success: true };
         return { success: true, user: JSON.parse(localStorage.getItem("user") || "{}") }; // or return from fetchUserProfile
     } catch (error) {
-        console.error("Login failed:", error.response?.data || error.message);
-        return {
-        success: false,
-        error: error.response?.data || { detail: "An unexpected error occurred." },
-        };
+        const data = getErrorData(error);
+        console.error("Login failed:", data);
+        return { success: false, error: data };
     }
     };
 
@@ -182,11 +169,9 @@ export const AuthProvider = ({children}:AuthProviderProps) => {
 
         return { success: true, user };
     } catch (error) {
-        console.error("Google login failed:", error.response?.data || error.message);
-        return {
-        success: false,
-        error: error.response?.data || { detail: "Google login failed." },
-        };
+        const data = getErrorData(error);
+        console.error("Google login failed:", data);
+        return { success: false, error: data };
     }
     };
 
@@ -200,7 +185,7 @@ export const AuthProvider = ({children}:AuthProviderProps) => {
 
 
     // function for registering user
-    const register = async (userData: any) => {
+    const register = async (userData: Record<string, unknown>) => {
         try {
         const response = await axios.post(`${API_URL}/user/`, userData);
         console.log(response)
@@ -209,11 +194,9 @@ export const AuthProvider = ({children}:AuthProviderProps) => {
             message: response.data.detail || "Registration successful. You can now log in.",
         };
         } catch (error) {
-        console.error("Registration failed:", error.response?.data || error.message);
-        return {
-            success: false,
-            error: error.response?.data || { detail: "An unexpected error occurred." },
-        };
+        const data = getErrorData(error);
+        console.error("Registration failed:", data);
+        return { success: false, error: data };
         }
     };
 
