@@ -13,7 +13,7 @@ import { Loader2Icon } from "lucide-react"
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { toast } from "sonner"
-import { GoogleLogin } from "@react-oauth/google";
+import { GoogleLogin, type CredentialResponse } from "@react-oauth/google";
 
 export default function SignupPage() {
   const [email, setEmail] = useState("")
@@ -23,7 +23,7 @@ export default function SignupPage() {
   const {register, loginWithGoogle} = useAuth();
   const navigate = useNavigate();
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setIsSigningUp(true);
 
@@ -74,12 +74,13 @@ export default function SignupPage() {
   }
 
   //Handle Google OAuth success
-  const handleGoogleSuccess = async (credentialResponse) => {
+  const handleGoogleSuccess = async (credentialResponse: CredentialResponse) => {
     const token = credentialResponse.credential;
+    if (!token) return;
     const result = await loginWithGoogle(token);
 
     if (result.success) {
-      toast.success(`Welcome ${result.user?.username || "back"}!`);
+      toast.success(`Welcome ${result.user?.first_name || result.user?.email || "back"}!`);
       navigate("/");
     } else {
       toast.error(result.error?.detail || "Google login failed.");
